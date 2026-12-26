@@ -1,0 +1,64 @@
+<!--
+  Sysmon configuration for WS01.
+
+  Install:  Sysmon64.exe -accepteula -i sysmonconfig.xml
+  Update:   Sysmon64.exe -c sysmonconfig.xml
+  Read:     Event Viewer > Applications and Services Logs > Microsoft > Windows > Sysmon > Operational
+
+  An "exclude" section logs everything except what it lists.
+  An "include" section logs only what it lists.
+-->
+<Sysmon schemaversion="4.50">
+  <HashAlgorithms>MD5,SHA256</HashAlgorithms>
+  <EventFiltering>
+
+    <!-- Event 1: every process start, with its command line, hashes and parent.
+         This is the event that showed powershell.exe starting whoami.exe. -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessCreate onmatch="exclude">
+        <Image condition="is">C:\Windows\System32\backgroundTaskHost.exe</Image>
+        <Image condition="is">C:\Windows\System32\RuntimeBroker.exe</Image>
+      </ProcessCreate>
+    </RuleGroup>
+
+    <!-- Event 3: network connections made by tools an attacker tends to reuse. -->
+    <RuleGroup name="" groupRelation="or">
+      <NetworkConnect onmatch="include">
+        <Image condition="image">powershell.exe</Image>
+        <Image condition="image">pwsh.exe</Image>
+        <Image condition="image">cmd.exe</Image>
+        <Image condition="image">certutil.exe</Image>
+        <Image condition="image">mshta.exe</Image>
+        <Image condition="image">rundll32.exe</Image>
+        <Image condition="image">regsvr32.exe</Image>
+      </NetworkConnect>
+    </RuleGroup>
+
+    <!-- Event 10: another process opening LSASS, where Windows keeps credentials. -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessAccess onmatch="include">
+        <TargetImage condition="image">lsass.exe</TargetImage>
+      </ProcessAccess>
+    </RuleGroup>
+
+    <!-- Events 12 to 14: programs set to start at logon, and new services. -->
+    <RuleGroup name="" groupRelation="or">
+      <RegistryEvent onmatch="include">
+        <TargetObject condition="contains">\CurrentVersion\Run</TargetObject>
+        <TargetObject condition="contains">\CurrentVersion\Winlogon\</TargetObject>
+        <TargetObject condition="end with">\ImagePath</TargetObject>
+      </RegistryEvent>
+    </RuleGroup>
+
+    <!-- Event 11: scripts and programs written to disk in places users can write to. -->
+    <RuleGroup name="" groupRelation="or">
+      <FileCreate onmatch="include">
+        <TargetFilename condition="contains">\Start Menu\Programs\Startup\</TargetFilename>
+        <TargetFilename condition="end with">.ps1</TargetFilename>
+        <TargetFilename condition="end with">.hta</TargetFilename>
+        <TargetFilename condition="end with">.vbs</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+
+  </EventFiltering>
+</Sysmon>
