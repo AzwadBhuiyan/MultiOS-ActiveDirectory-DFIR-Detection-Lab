@@ -1,0 +1,40 @@
+%YAML 1.1
+---
+# Passive sensor (IDS). This is how the lab ran: one network card, listening only.
+# It can alert, but it cannot stop anything. Drop rules are logged as [wDrop].
+#
+#   sudo suricata -c configs/suricata/suricata-ids.yaml --af-packet=enp0s3
+#
+# Copy rules/local.rules to /etc/suricata/rules/ first.
+
+vars:
+  address-groups:
+    HOME_NET: "[192.168.58.0/24]"
+    EXTERNAL_NET: "!$HOME_NET"
+
+default-rule-path: /etc/suricata/rules
+rule-files:
+  - local.rules
+classification-file: /etc/suricata/classification.config
+reference-config-file: /etc/suricata/reference.config
+
+default-log-dir: /var/log/suricata/
+outputs:
+  - fast:                 # one line per alert, for reading by eye
+      enabled: yes
+      filename: fast.log
+      append: yes
+  - eve-log:              # JSON, picked up by Filebeat for the ELK stack
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      types:
+        - alert
+        - flow
+
+af-packet:
+  - interface: enp0s3
+    cluster-id: 99
+    cluster-type: cluster_flow
+    defrag: yes
+    use-mmap: yes

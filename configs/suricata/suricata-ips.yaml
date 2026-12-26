@@ -1,0 +1,59 @@
+%YAML 1.1
+---
+# Inline sensor (IPS). The next step for the lab: Suricata sits between two network cards and
+# copies packets from one to the other, so a dropped packet never arrives. Logged as [Drop].
+#
+#   attacker network -- enp0s8 [Suricata] enp0s9 -- lab network
+#
+#   sudo suricata -c configs/suricata/suricata-ips.yaml --af-packet
+#
+# In VirtualBox, put the attacker and the targets on two different internal networks and give
+# the sensor one card in each, with promiscuous mode set to "Allow All". Both cards need the
+# same MTU, and offloading should be off (ethtool -K <card> gro off gso off tso off).
+
+vars:
+  address-groups:
+    HOME_NET: "[192.168.58.0/24]"
+    EXTERNAL_NET: "!$HOME_NET"
+
+default-rule-path: /etc/suricata/rules
+rule-files:
+  - local.rules
+classification-file: /etc/suricata/classification.config
+reference-config-file: /etc/suricata/reference.config
+
+default-log-dir: /var/log/suricata/
+outputs:
+  - fast:
+      enabled: yes
+      filename: fast.log
+      append: yes
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      types:
+        - alert
+        - drop
+        - flow
+
+stream:
+  inline: auto
+
+af-packet:
+  - interface: enp0s8
+    threads: 1
+    cluster-id: 98
+    cluster-type: cluster_flow
+    defrag: no
+    use-mmap: yes
+    copy-mode: ips
+    copy-iface: enp0s9
+  - interface: enp0s9
+    threads: 1
+    cluster-id: 97
+    cluster-type: cluster_flow
+    defrag: no
+    use-mmap: yes
+    copy-mode: ips
+    copy-iface: enp0s8
