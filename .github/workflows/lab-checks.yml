@@ -68,12 +68,25 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq auditd >/dev/null
           sudo systemctl start auditd || true
+      # auditd loads its own list of rules when it starts, which can wipe a rule that was
+      # added by hand a moment earlier. As in the build guide, the rule goes into rules.d.
+      - name: Load the rule
+        run: |
+          sudo cp configs/auditd/lab.rules /etc/audit/rules.d/lab.rules
+          for attempt in 1 2 3 4 5; do
+            sudo augenrules --load >/dev/null || true
+            sleep 2
+            if sudo auditctl -l | grep passwd_changes; then exit 0; fi
+          done
+          exit 1
       - name: Change /etc/passwd and look for the audit record
         run: |
-          sudo auditctl -R configs/auditd/lab.rules
-          sudo auditctl -s
           sudo touch /etc/passwd
-          sleep 2
-          # --input-logs: without a terminal, ausearch would wait for input instead of reading the log
-          sudo ausearch --input-logs -k passwd_changes -i | tee /tmp/hits.txt
-          grep -q "comm=touch" /tmp/hits.txt
+          for second in $(seq 15); do
+            sleep 1
+            # --input-logs: without a terminal, ausearch would wait for input instead of reading the log
+            sudo ausearch --input-logs -k passwd_changes -i > /tmp/hits.txt 2>&1 || true
+            if grep "comm=touch" /tmp/hits.txt; then exit 0; fi
+          done
+          cat /tmp/hits.txt
+          exit 1
