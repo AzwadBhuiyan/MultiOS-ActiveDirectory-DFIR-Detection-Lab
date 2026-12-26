@@ -1,0 +1,78 @@
+# Tests the detection rules, configuration files and script on every push.
+name: Lab checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  detector:
+    name: Anomaly detector and config files
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Python packages
+        run: |
+          python3 -m venv ~/venv
+          ~/venv/bin/pip install --quiet -r requirements.txt
+      - name: Run the tests
+        run: ~/venv/bin/python -m pytest tests/test_anomaly_detector.py tests/test_configs.py -q
+      - name: Run the detector on the sample data
+        run: ~/venv/bin/python scripts/anomaly_detector.py sample-data/flows.csv
+
+  suricata:
+    name: Suricata rules
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Suricata and Nmap
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq suricata nmap ethtool python3-pytest >/dev/null
+          sudo systemctl stop suricata || true
+          suricata -V
+      - name: Check both sensor configurations
+        run: |
+          for mode in ids ips; do
+            sudo suricata -T -c "configs/suricata/suricata-$mode.yaml" -S rules/local.rules -l /tmp
+          done
+      - name: Replay captures through the rules
+        run: python3 -m pytest tests/test_rules.py -v
+      - name: Passive sensor against inline sensor
+        run: sudo bash tests/inline_demo.sh "$GITHUB_STEP_SUMMARY"
+
+  auditd:
+    name: auditd rule
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install auditd
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq auditd >/dev/null
+          sudo systemctl start auditd || true
+      - name: Change /etc/passwd and look for the audit record
+        run: |
+          sudo auditctl -R configs/auditd/lab.rules
+          sudo auditctl -l
+          sudo touch /etc/passwd
+          sleep 2
+          sudo ausearch -k passwd_changes -i | tee /tmp/hits.txt
+          grep -q "comm=touch" /tmp/hits.txt
