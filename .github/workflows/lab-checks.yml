@@ -71,8 +71,9 @@ jobs:
       - name: Change /etc/passwd and look for the audit record
         run: |
           sudo auditctl -R configs/auditd/lab.rules
-          sudo auditctl -l
+          sudo auditctl -s
           sudo touch /etc/passwd
           sleep 2
-          sudo ausearch -k passwd_changes -i | tee /tmp/hits.txt
+          # --input-logs: without a terminal, ausearch would wait for input instead of reading the log
+          sudo ausearch --input-logs -k passwd_changes -i | tee /tmp/hits.txt
           grep -q "comm=touch" /tmp/hits.txt
