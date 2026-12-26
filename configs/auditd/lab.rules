@@ -1,0 +1,5 @@
+# Watch the account file on LX01 for writes and attribute changes.
+# Load it now with:  sudo auditctl -R configs/auditd/lab.rules
+# Keep it after a reboot by copying it to /etc/audit/rules.d/
+# Search for hits with:  sudo ausearch -k passwd_changes
+-w /etc/passwd -p wa -k passwd_changes
