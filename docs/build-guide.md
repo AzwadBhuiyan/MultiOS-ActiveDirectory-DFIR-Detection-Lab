@@ -2,7 +2,7 @@
 
 How the lab is put together, machine by machine. I set up the Windows parts through Server Manager and the other graphical tools. The commands below do the same thing and are easier to repeat.
 
-The files in `configs/`, `rules/` and `scripts/` are clean versions written up from my lab notes so that someone else can repeat the setup. They are not raw exports from the virtual machines.
+The files in `configs/`, `rules/` and `scripts/` were written afterwards from the description of the lab, so that someone else can repeat the setup. They are not exports from the virtual machines.
 
 - [1. Network and virtual machines](#1-network-and-virtual-machines)
 - [2. Active Directory](#2-active-directory)
