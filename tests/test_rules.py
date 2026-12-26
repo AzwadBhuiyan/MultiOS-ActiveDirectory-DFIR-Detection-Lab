@@ -44,9 +44,14 @@ def replay(tmp_path):
     return run
 
 
-def web_visit():
-    """Someone on WS01 opening an internal web page: six ordinary connections in 12 seconds."""
-    return [p for i in range(6) for p in session(WS01, DC01, 50000 + i, 443, start=i * 2)]
+def busy_web_page():
+    """Someone on WS01 opening an internal page that loads 14 things: 14 connections in 7 seconds."""
+    return [p for i in range(14) for p in session(WS01, DC01, 50000 + i, 443, start=i / 2, messages=2)]
+
+
+def scan_without_ssh():
+    """A small scan of 40 ports that never touches port 22."""
+    return syn_scan(ATTACKER, LX01, range(1000, 1040))
 
 
 def ssh_admin():
@@ -80,17 +85,19 @@ def test_ssh_spray_is_detected(replay):
     assert set(alerts) == {SSH}
 
 
-@pytest.mark.parametrize("traffic", [web_visit, ssh_admin])
+@pytest.mark.parametrize("traffic", [busy_web_page, ssh_admin])
 def test_normal_use_is_quiet(replay, traffic):
     alerts, _ = replay(traffic())
     assert alerts == []
 
 
-@pytest.mark.parametrize("traffic", [web_visit, ssh_admin])
-def test_first_ssh_rule_raised_false_alarms(replay, traffic):
-    """The first version of the SSH rule fired on ordinary traffic. This is why it was changed."""
-    alerts, _ = replay(traffic(), rules=RULES_V1)
-    assert SSH in alerts
+@pytest.mark.parametrize("traffic", [busy_web_page, scan_without_ssh])
+def test_first_ssh_rule_fired_without_any_ssh(replay, traffic):
+    """The first version had no port, so it counted connections to every service."""
+    before, _ = replay(traffic(), rules=RULES_V1)
+    after, _ = replay(traffic())
+    assert SSH in before
+    assert SSH not in after
 
 
 def test_passive_sensor_only_would_have_dropped(replay):
