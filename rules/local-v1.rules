@@ -1,0 +1,7 @@
+# The two rules as I first wrote them. Kept to show what was wrong with the second one.
+#
+# Rule 1000004 is named "SSH attempts" but has no port and no TCP flag, so it matches any
+# TCP packet sent to any lab machine. Ten packets in 30 seconds is one normal web page.
+# tests/test_rules.py proves it. The fixed version is in local.rules.
+drop tcp any any -> $HOME_NET any (msg:"SYN scan initial"; flags:S; threshold:type both, track by_src, count 50, seconds 10; sid:1000003; rev:1;)
+drop tcp any any -> $HOME_NET any (msg:"Excess SSH attempts to LX01"; threshold:type both, track by_src, count 10, seconds 30; sid:1000004; rev:1;)

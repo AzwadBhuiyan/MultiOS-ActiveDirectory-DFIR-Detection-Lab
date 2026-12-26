@@ -1,0 +1,14 @@
+# Custom Suricata rules for the lab. $HOME_NET is 192.168.58.0/24.
+#
+# The action is "drop". An inline sensor blocks the packet and writes [Drop] to fast.log.
+# A passive sensor cannot block anything. It writes [wDrop], short for "would have dropped".
+#
+# "threshold: type both" keeps the log readable: one alert per source per time window,
+# however many packets match. Inline, every further match in that window is still dropped.
+
+# SYN scan. 50 new connection attempts from one host within 10 seconds.
+# "flags:S,12" means SYN only, whatever the two ECN bits are set to.
+drop tcp any any -> $HOME_NET any (msg:"LAB SYN scan, 50 connection attempts in 10s from one host"; flags:S,12; threshold:type both, track by_src, count 50, seconds 10; classtype:attempted-recon; sid:1000003; rev:2;)
+
+# SSH password spray or brute force. 10 new SSH connections from one host within 30 seconds.
+drop tcp any any -> $HOME_NET 22 (msg:"LAB SSH brute force, 10 connection attempts in 30s from one host"; flags:S,12; threshold:type both, track by_src, count 10, seconds 30; classtype:attempted-admin; sid:1000004; rev:2;)
