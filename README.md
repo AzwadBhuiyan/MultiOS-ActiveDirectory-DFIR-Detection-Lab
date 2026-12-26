@@ -10,11 +10,11 @@ The detection rules, configurations and script in this repo are tested automatic
 
 | Machine | Role | Address | System | RAM |
 |---|---|---|---|---|
-| **DFIR01** | Attacker, and the workstation for forensics | `192.168.58.10` | Kali Linux | 4 GB |
-| **Ubuntu Server** | Network sensor: Suricata and the ELK stack | `192.168.58.20` | Ubuntu Server | 4 GB |
-| **LX01** | Linux workstation and scan target | `192.168.58.30` | Ubuntu Desktop | 2 GB |
-| **DC01** | Domain controller for `azwad.local`, collects Windows logs | `192.168.58.40` | Windows Server 2019 | 4 GB |
-| **WS01** | Domain workstation with Sysmon, the victim | `192.168.58.50` | Windows 10 Pro | 4 GB |
+| **DFIR01** | Attacker, and the workstation for forensics | `192.168.58.10` | Kali Linux | 4&nbsp;GB |
+| **Ubuntu Server** | Network sensor: Suricata and the ELK stack | `192.168.58.20` | Ubuntu Server | 4&nbsp;GB |
+| **LX01** | Linux workstation and scan target | `192.168.58.30` | Ubuntu Desktop | 2&nbsp;GB |
+| **DC01** | Domain controller for `azwad.local`, collects Windows logs | `192.168.58.40` | Windows Server 2019 | 4&nbsp;GB |
+| **WS01** | Domain workstation with Sysmon, the victim | `192.168.58.50` | Windows 10 Pro | 4&nbsp;GB |
 
 **What each part watches**
 
@@ -35,7 +35,7 @@ Three details give it away:
 2. Nmap listed the ports as **closed**. A closed port has answered. If the packets had been dropped, Nmap would have said **filtered**.
 3. The sensor had one network card and was listening on the side, as the diagram shows. It got a copy of the traffic, so there was nothing it could stop.
 
-To be sure, I rebuilt the attacker, the target and both kinds of sensor as a test that anyone can run ([`tests/inline_demo.sh`](tests/inline_demo.sh)). Same rules, same scan of 1,000 ports:
+To be sure, the attacker, the target and both kinds of sensor are rebuilt as a test that anyone can run ([`tests/inline_demo.sh`](tests/inline_demo.sh)). Same rules, same scan of 1,000 ports:
 
 | Sensor | Ports shown as open | Closed | Filtered | Tag in the log | Web page afterwards |
 |---|---:|---:|---:|---|---|
@@ -46,7 +46,7 @@ Inline, the sensor let the first connection attempts through, recognised the sca
 
 **The second mistake was in my SSH rule.** I had left out the port, so it counted connections to *every* service. A busy web page set off "Excess SSH attempts". The [fixed rule](rules/local.rules) looks at port 22 only. The [first version](rules/local-v1.rules) is kept, with a test that shows the false alarm.
 
-> **What I took from it:** an alert says that a rule matched, not that the attack was stopped. Check the result from the attacker's side as well.
+> **The lesson:** an alert says that a rule matched, not that the attack was stopped. Check the result from the attacker's side as well.
 
 ## Scenario B: rebuilding a break-in on the workstation
 
